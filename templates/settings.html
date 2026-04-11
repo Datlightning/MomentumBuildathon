@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{# Read-only mirror of GET /api/settings — forms POST later #}
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-2xl space-y-8">
+  <header>
+    <h1 class="text-2xl font-bold text-zinc-50">Settings</h1>
+    <p class="mt-2 text-sm text-zinc-400">
+      Values below are served from <code class="rounded bg-zinc-800 px-1 text-xs">GET /api/settings</code> (mock). Wire
+      forms to persistence and auth (spec §7) when the backend is ready.
+    </p>
+  </header>
+
+  <div
+    id="settings-mount"
+    class="rounded-xl border border-zinc-800 bg-zinc-900/40 p-6"
+    role="region"
+    aria-busy="true"
+  >
+    <p class="text-sm text-zinc-500">Loading…</p>
+  </div>
+
+  <!-- Placeholder form: disabled until API exists -->
+  <form class="space-y-4 opacity-50" aria-disabled="true" disabled>
+    <fieldset disabled class="space-y-4">
+      <legend class="text-sm font-medium text-zinc-500">Thresholds (coming soon)</legend>
+      <div>
+        <label class="block text-xs text-zinc-500">Tension threshold (0–100)</label>
+        <input type="number" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2" disabled />
+      </div>
+      <p class="text-xs text-zinc-600">TODO: PATCH /api/settings with validation + audit log.</p>
+    </fieldset>
+  </form>
+</div>
+{% endblock %}
