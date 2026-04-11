@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+  <!--
+    Base layout: dark “ops center” shell.
+    - Tailwind via Play CDN (spec §3.6) — swap to built CSS for production.
+    - Plus Jakarta Sans: readable at a glance on floor-manager tablets.
+  -->
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}{{ page_title|default('Mometum') }}{% endblock %} · Store audio intelligence</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: { sans: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"] },
+            colors: {
+              surface: { DEFAULT: "#0f1419", card: "#181f2a", border: "#2d3a4d" },
+            },
+          },
+        },
+      };
+    </script>
+    <style type="text/tailwindcss">
+      @layer utilities {
+        .text-balance {
+          text-wrap: balance;
+        }
+      }
+    </style>
+  </head>
+  <body
+    data-page="{{ page_id|default('') }}"
+    class="min-h-full bg-[#0b0e12] bg-[radial-gradient(ellipse_at_top,_#1a2332_0%,_#0b0e12_55%)] font-sans text-zinc-100 antialiased"
+  >
+    <!-- Skip link: accessibility for keyboard users -->
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-amber-500 focus:px-3 focus:py-2 focus:text-zinc-950"
+      >Skip to content</a
+    >
+
+    <div class="flex min-h-full flex-col">
+      <!-- Top bar: brand + primary nav -->
+      <header
+        class="sticky top-0 z-40 border-b border-zinc-800/80 bg-[#0b0e12]/90 backdrop-blur-md"
+        role="banner"
+      >
+        <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <div class="flex items-center gap-3">
+            <div
+              class="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-400 to-orange-600 text-lg font-bold text-zinc-950 shadow-lg shadow-amber-500/20"
+              aria-hidden="true"
+            >
+              M
+            </div>
+            <div>
+              <p class="text-sm font-semibold tracking-tight text-zinc-100">Mometum</p>
+              <p class="text-xs text-zinc-500">Checkout & service-desk intelligence</p>
+            </div>
+          </div>
+
+          <nav class="flex flex-wrap items-center gap-1 text-sm" aria-label="Primary">
+            {% set nav = [
+              ('web.dashboard', 'Dashboard'),
+              ('web.zones', 'Zones'),
+              ('web.alerts', 'Alerts'),
+              ('web.settings', 'Settings'),
+            ] %}
+            {% for endpoint, label in nav %}
+            <a
+              href="{{ url_for(endpoint) }}"
+              class="rounded-md px-3 py-2 font-medium transition-colors {% if request.endpoint == endpoint %}bg-zinc-800 text-amber-400{% else %}text-zinc-400 hover:bg-zinc-800/60 hover:text-zinc-200{% endif %}"
+              >{{ label }}</a
+            >
+            {% endfor %}
+          </nav>
+
+          <!-- Browser notifications: wired in mometum.js -->
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              id="btn-enable-notifications"
+              class="hidden rounded-lg border border-zinc-600 bg-zinc-800/50 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:border-amber-500/50 hover:text-amber-200"
+            >
+              Enable alerts
+            </button>
+            <span
+              class="hidden items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-400"
+              id="badge-notify-on"
+              role="status"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+              Notifications on
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <!-- In-app toast stack (supplements system notifications) -->
+      <div
+        id="toast-container"
+        class="pointer-events-none fixed right-4 top-20 z-50 flex max-w-sm flex-col gap-2"
+        aria-live="polite"
+        aria-atomic="true"
+      ></div>
+
+      <main id="main" class="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="border-t border-zinc-800/80 py-6 text-center text-xs text-zinc-600" role="contentinfo">
+        <p>
+          Demo data · API under <code class="rounded bg-zinc-800 px-1 py-0.5 text-zinc-400">/api/*</code> ·
+          Ingest endpoints return 501 until backend is wired
+        </p>
+      </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/mometum.js') }}" defer></script>
+    {% block extra_scripts %}{% endblock %}
+  </body>
+</html>
