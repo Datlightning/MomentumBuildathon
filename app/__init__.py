@@ -39,4 +39,9 @@ def create_app(config: dict | None = None) -> Flask:
     app.register_blueprint(web_bp)
     app.register_blueprint(api_bp, url_prefix="/api")
 
+    from app.extensions import sock
+
+    sock.init_app(app)
+    import app.routes.ws_ingest  # noqa: F401 — registers WebSocket /api/ws/ingest
+
     return app

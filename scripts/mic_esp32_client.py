@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
 """
-Microphone → ``POST /api/ingest/audio`` (multipart), same contract as ``mock_esp32_client.py``.
+Microphone → ingest on the Flask app (same contract as ``mock_esp32_client.py``).
 
-This is a thin entry point over ``record_from_mic.py`` — use whichever name you prefer.
+This is a thin entry point over ``record_from_mic.py``.
+
+**HTTP (default):** ``POST /api/ingest/audio`` multipart.
+
+**WebSocket (ESP32-friendly):** ``--ws`` sends JSON with ``audio_b64`` to ``ws://<host>/api/ws/ingest``.
 
 Examples (Flask running: ``python run.py``)::
 
   python scripts/mic_esp32_client.py --seconds 8
+  python scripts/mic_esp32_client.py --ws --seconds 8
   python scripts/mic_esp32_client.py --seconds 5 --zone-id service-desk-1 --base-url http://127.0.0.1:5000
 
 List input devices::

@@ -1,5 +1,7 @@
 # Web
 flask>=3.0.0
+flask-sock>=0.7.0
+websocket-client>=1.6.0
 
 # Mock ESP32 client (scripts/mock_esp32_client.py)
 requests>=2.28.0
