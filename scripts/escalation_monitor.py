@@ -83,8 +83,9 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Webcam-triggered ESP32 recording monitor.")
     parser.add_argument("--camera", type=int, default=0, help="Webcam index")
     parser.add_argument("--ws-port", type=int, default=8000, help="WebSocket server port")
-    parser.add_argument("--face-frames", type=int, default=5, help="Frames required to confirm interaction")
-    parser.add_argument("--idle-frames", type=int, default=10, help="Frames to stop interaction")
+    parser.add_argument("--face-frames", type=int, default=3, help="Frames required to confirm interaction")
+    parser.add_argument("--idle-frames", type=int, default=25, help="Frames to stop interaction")
+    parser.add_argument("--confidence", type=float, default=0.5, help="DNN face detection confidence threshold")
     parser.add_argument("--frame-width", type=int, default=640, help="Webcam frame width")
     parser.add_argument("--frame-height", type=int, default=480, help="Webcam frame height")
     parser.add_argument("--sound-threshold", type=float, default=0.60, help="Normalized ESP32 sound threshold")
@@ -176,15 +177,53 @@ def start_ws_server(shared: SharedState, port: int) -> None:
     asyncio.run(server_main())
 
 
+def load_dnn_detector() -> cv2.dnn.Net:
+    """Load OpenCV's DNN face detector (Caffe model shipped with opencv)."""
+    model_dir = cv2.data.haarcascades  # just to get the opencv data path
+    # The DNN model files ship with opencv-contrib or can be fetched.
+    # We use the built-in Yunet face detector available since OpenCV 4.5.4
+    # Fall back to Haar if not available.
+    return None  # sentinel — we'll use FaceDetectorYN if available
+
+
 def camera_monitor(args: argparse.Namespace, shared: SharedState) -> None:
-    face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
-    cap = cv2.VideoCapture(args.camera)
+    cap = cv2.VideoCapture(args.camera, cv2.CAP_DSHOW)
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, args.frame_width)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, args.frame_height)
 
     if not cap.isOpened():
         print("Unable to open webcam. Check your camera index.", file=sys.stderr)
         return
+
+    # Warm up the camera — discard a few frames to let it initialize
+    for _ in range(10):
+        cap.read()
+        time.sleep(0.05)
+
+    # Try YuNet DNN detector first (OpenCV 4.5.4+), fall back to Haar cascade
+    use_yunet = False
+    yunet_detector = None
+    face_cascade = None
+
+    if hasattr(cv2, "FaceDetectorYN"):
+        try:
+            yunet_detector = cv2.FaceDetectorYN.create(
+                cv2.data.haarcascades + "../face_detection_yunet_2023mar.onnx",
+                "",
+                (args.frame_width, args.frame_height),
+                args.confidence,
+                0.3,  # NMS threshold
+            )
+            use_yunet = True
+            print("Using YuNet DNN face detector (best accuracy)")
+        except cv2.error:
+            pass
+
+    if not use_yunet:
+        # Use Haar cascade with tuned parameters for better detection
+        face_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
+        profile_cascade = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_profileface.xml")
+        print("Using Haar cascade face detector (tuned for robustness)")
 
     print("Starting webcam trigger monitor. Press 'q' to quit.")
 
@@ -199,15 +238,66 @@ def camera_monitor(args: argparse.Namespace, shared: SharedState) -> None:
             print("Failed to read frame.")
             break
 
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        faces = face_cascade.detectMultiScale(gray, scaleFactor=1.3, minNeighbors=5)
-
         frame_h, frame_w = frame.shape[:2]
         face_detected = False
-        for (x, y, w, h) in faces:
-            if w >= frame_w * 0.15 and h >= frame_h * 0.15:
-                face_detected = True
-            cv2.rectangle(frame, (x, y), (x + w, y + h), (255, 0, 0), 2)
+
+        if use_yunet and yunet_detector is not None:
+            yunet_detector.setInputSize((frame_w, frame_h))
+            _, faces = yunet_detector.detect(frame)
+            if faces is not None:
+                for face in faces:
+                    x, y, w, h = int(face[0]), int(face[1]), int(face[2]), int(face[3])
+                    confidence = face[-1]
+                    if w >= frame_w * 0.08 and h >= frame_h * 0.08:
+                        face_detected = True
+                    color = (0, 255, 0) if confidence > 0.7 else (0, 165, 255)
+                    cv2.rectangle(frame, (x, y), (x + w, y + h), color, 2)
+                    cv2.putText(frame, f"{confidence:.0%}", (x, y - 6),
+                                cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 1, cv2.LINE_AA)
+        else:
+            # Haar cascade with aggressive settings for robustness
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            gray = cv2.equalizeHist(gray)  # normalize lighting
+
+            # Frontal face detection — relaxed params
+            frontal = face_cascade.detectMultiScale(
+                gray, scaleFactor=1.08, minNeighbors=2,
+                minSize=(int(frame_w * 0.08), int(frame_h * 0.08)),
+                flags=cv2.CASCADE_SCALE_IMAGE,
+            )
+            # Profile face detection for side angles
+            profiles = profile_cascade.detectMultiScale(
+                gray, scaleFactor=1.08, minNeighbors=2,
+                minSize=(int(frame_w * 0.08), int(frame_h * 0.08)),
+                flags=cv2.CASCADE_SCALE_IMAGE,
+            )
+            # Also check the flipped frame for the other profile direction
+            flipped = cv2.flip(gray, 1)
+            profiles_r = profile_cascade.detectMultiScale(
+                flipped, scaleFactor=1.08, minNeighbors=2,
+                minSize=(int(frame_w * 0.08), int(frame_h * 0.08)),
+                flags=cv2.CASCADE_SCALE_IMAGE,
+            )
+            # Mirror the x coordinates back for right-side profiles
+            for i in range(len(profiles_r)):
+                px, py, pw, ph = profiles_r[i]
+                profiles_r[i] = (frame_w - px - pw, py, pw, ph)
+
+            all_faces = list(frontal) + list(profiles) + list(profiles_r)
+            # Deduplicate overlapping detections
+            seen: list[tuple[int, int, int, int]] = []
+            for (x, y, w, h) in all_faces:
+                cx, cy = x + w // 2, y + h // 2
+                duplicate = False
+                for (sx, sy, sw, sh) in seen:
+                    scx, scy = sx + sw // 2, sy + sh // 2
+                    if abs(cx - scx) < max(w, sw) * 0.5 and abs(cy - scy) < max(h, sh) * 0.5:
+                        duplicate = True
+                        break
+                if not duplicate:
+                    seen.append((x, y, w, h))
+                    face_detected = True
+                    cv2.rectangle(frame, (x, y), (x + w, y + h), (255, 0, 0), 2)
 
         if face_detected:
             interaction_frames += 1

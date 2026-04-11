@@ -1,0 +1,79 @@
+{
+  "store_id": "store-001",
+  "store_name": "Walmart Supercenter #4218",
+  "coordinate_system": "lat_lng",
+  "zones": [
+    {
+      "id": "entrance",
+      "name": "Front Entrance",
+      "type": "customer",
+      "color": "#22c55e",
+      "bounds": {"min_lat": 29.7500, "max_lat": 29.7502, "min_lng": -95.3598, "max_lng": -95.3592},
+      "center": {"lat": 29.7501, "lng": -95.3595}
+    },
+    {
+      "id": "checkout-1",
+      "name": "Checkout Lane 1",
+      "type": "customer",
+      "color": "#3b82f6",
+      "bounds": {"min_lat": 29.7502, "max_lat": 29.7504, "min_lng": -95.3600, "max_lng": -95.3596},
+      "center": {"lat": 29.7503, "lng": -95.3598}
+    },
+    {
+      "id": "checkout-2",
+      "name": "Checkout Lane 2",
+      "type": "customer",
+      "color": "#3b82f6",
+      "bounds": {"min_lat": 29.7502, "max_lat": 29.7504, "min_lng": -95.3596, "max_lng": -95.3592},
+      "center": {"lat": 29.7503, "lng": -95.3594}
+    },
+    {
+      "id": "customer-service",
+      "name": "Customer Service Desk",
+      "type": "customer",
+      "color": "#f59e0b",
+      "bounds": {"min_lat": 29.7504, "max_lat": 29.7506, "min_lng": -95.3600, "max_lng": -95.3596},
+      "center": {"lat": 29.7505, "lng": -95.3598}
+    },
+    {
+      "id": "pharmacy",
+      "name": "Pharmacy Counter",
+      "type": "customer",
+      "color": "#8b5cf6",
+      "bounds": {"min_lat": 29.7504, "max_lat": 29.7506, "min_lng": -95.3596, "max_lng": -95.3592},
+      "center": {"lat": 29.7505, "lng": -95.3594}
+    },
+    {
+      "id": "sales-floor",
+      "name": "Sales Floor / Aisles",
+      "type": "customer",
+      "color": "#06b6d4",
+      "bounds": {"min_lat": 29.7506, "max_lat": 29.7510, "min_lng": -95.3600, "max_lng": -95.3590},
+      "center": {"lat": 29.7508, "lng": -95.3595}
+    },
+    {
+      "id": "stockroom",
+      "name": "Stock Room",
+      "type": "private",
+      "color": "#ef4444",
+      "bounds": {"min_lat": 29.7510, "max_lat": 29.7512, "min_lng": -95.3600, "max_lng": -95.3596},
+      "center": {"lat": 29.7511, "lng": -95.3598}
+    },
+    {
+      "id": "breakroom",
+      "name": "Break Room",
+      "type": "private",
+      "color": "#ef4444",
+      "bounds": {"min_lat": 29.7510, "max_lat": 29.7512, "min_lng": -95.3596, "max_lng": -95.3592},
+      "center": {"lat": 29.7511, "lng": -95.3594}
+    },
+    {
+      "id": "manager-office",
+      "name": "Manager Office",
+      "type": "private",
+      "color": "#ef4444",
+      "bounds": {"min_lat": 29.7510, "max_lat": 29.7512, "min_lng": -95.3592, "max_lng": -95.3588},
+      "center": {"lat": 29.7511, "lng": -95.3590}
+    }
+  ]
+}
