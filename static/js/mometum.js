@@ -63,26 +63,54 @@
     const mag = typeof magnitude === "number" ? magnitude : 0;
     let label = "Neutral";
     let tone = "text-zinc-400";
+    let badgeClass =
+      "border-zinc-600 bg-zinc-800/80 text-zinc-200 ring-1 ring-zinc-700/50";
+    let dotClass = "bg-zinc-400";
     if (s < -0.25) {
       label = "Negative";
       tone = "text-rose-400";
+      badgeClass =
+        "border-rose-500/35 bg-rose-950/50 text-rose-100 ring-1 ring-rose-500/20";
+      dotClass = "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.5)]";
     } else if (s > 0.25) {
       label = "Positive";
       tone = "text-emerald-400";
+      badgeClass =
+        "border-emerald-500/35 bg-emerald-950/40 text-emerald-100 ring-1 ring-emerald-500/20";
+      dotClass = "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.45)]";
     }
-    return { label, tone, score: s, magnitude: mag };
+    return { label, tone, score: s, magnitude: mag, badgeClass, dotClass };
   }
 
-  /** Horizontal bar: marker at (score + 1) / 2 * 100%. */
-  function sentimentBarHtml(score) {
-    const pct = Math.max(0, Math.min(100, ((Number(score) + 1) / 2) * 100));
+  /** Pill + spectrum meter + intensity (magnitude) strip. */
+  function sentimentVisualHtml(sp) {
+    const pct = Math.max(0, Math.min(100, ((Number(sp.score) + 1) / 2) * 100));
+    const magPct = Math.max(0, Math.min(100, (Number(sp.magnitude) || 0) * 100));
+    const scoreStr = (sp.score >= 0 ? "+" : "") + Number(sp.score).toFixed(2);
     return `
-      <div class="relative h-2 w-full overflow-hidden rounded-full bg-zinc-800" aria-hidden="true">
-        <div class="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-rose-600 via-zinc-600 to-emerald-500 opacity-90" style="width:100%"></div>
-        <div class="absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded bg-white shadow" style="left:${pct}%"></div>
-      </div>
-      <div class="mt-1 flex justify-between text-[10px] text-zinc-600">
-        <span>−1</span><span>0</span><span>+1</span>
+      <div class="rounded-lg border border-zinc-800/90 bg-zinc-950/60 p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold ${sp.badgeClass}">
+            <span class="h-2 w-2 shrink-0 rounded-full ${sp.dotClass}" aria-hidden="true"></span>
+            ${escapeHtml(sp.label)}
+            <span class="font-mono text-[11px] font-normal tabular-nums opacity-90">${scoreStr}</span>
+          </span>
+          <span class="text-[10px] font-medium uppercase tracking-wider text-zinc-500">Valence −1 → +1</span>
+        </div>
+        <div class="relative mt-3 h-3 w-full overflow-hidden rounded-full bg-zinc-900 ring-1 ring-zinc-800" role="img" aria-label="Sentiment valence from negative to positive">
+          <div class="absolute inset-0 bg-gradient-to-r from-rose-600/90 via-zinc-500/80 to-emerald-500/90" aria-hidden="true"></div>
+          <div class="absolute top-1/2 z-10 h-4 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-sm bg-white shadow-md ring-1 ring-black/20" style="left:${pct}%"></div>
+        </div>
+        <div class="mt-1.5 flex justify-between font-mono text-[10px] text-zinc-600">
+          <span>−1.00</span><span>0</span><span>+1.00</span>
+        </div>
+        <div class="mt-3 flex items-center gap-2 border-t border-zinc-800/80 pt-3">
+          <span class="shrink-0 text-[10px] font-medium uppercase tracking-wide text-zinc-500">Intensity</span>
+          <div class="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-zinc-800" title="How strong the sentiment is (0 = flat)">
+            <div class="h-full rounded-full bg-gradient-to-r from-zinc-600 to-amber-400/90 transition-all" style="width:${magPct}%"></div>
+          </div>
+          <span class="shrink-0 font-mono text-[10px] tabular-nums text-zinc-500">${magPct.toFixed(0)}%</span>
+        </div>
       </div>`;
   }
 
@@ -313,13 +341,12 @@
             <span class="text-xs text-zinc-600">${formatTime(row.created_at)}</span>
           </div>
           <p class="mt-3 text-sm leading-relaxed text-zinc-300">“${escapeHtml(row.transcript_redacted)}”</p>
-          <div class="mt-4 grid gap-4 sm:grid-cols-2">
-            <div>
-              <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">Sentiment (document)</p>
-              <p class="mt-1 text-sm ${sp.tone}">${sp.label} · score ${sp.score.toFixed(2)} · magnitude ${sp.magnitude.toFixed(2)}</p>
-              ${sentimentBarHtml(sp.score)}
+          <div class="mt-4 grid gap-4 lg:grid-cols-5">
+            <div class="lg:col-span-2">
+              <p class="mb-2 text-xs font-medium uppercase tracking-wide text-zinc-500">Sentiment</p>
+              ${sentimentVisualHtml(sp)}
             </div>
-            <div>
+            <div class="lg:col-span-3">
               <p class="text-xs font-medium uppercase tracking-wide text-zinc-500">Topics</p>
               <div class="mt-2 flex flex-wrap gap-2">${topics}</div>
               <p class="mt-3 text-[10px] text-zinc-600">Backends: ${escapeHtml(be)}</p>
@@ -349,14 +376,20 @@
       tbody.innerHTML = zones
         .map((z) => {
           const row = latestByZone[z.id];
-          const sp = row
-            ? sentimentPresentation(row.sentiment_score, row.sentiment_magnitude)
-            : { label: "—", tone: "text-zinc-500", score: 0, magnitude: 0 };
+          const sp = row ? sentimentPresentation(row.sentiment_score, row.sentiment_magnitude) : null;
           const tr = row ? escapeHtml(row.transcript_redacted) : "—";
           const topics = row
             ? (row.topics || []).map((t) => `<span class="mr-1 rounded bg-zinc-800 px-1.5 py-0.5 text-xs">${escapeHtml(t)}</span>`).join("")
             : "—";
           const tension = Number(z.tension_score) || 0;
+          const sentimentCell =
+            row && sp
+              ? `<span class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium ${sp.badgeClass}">
+                  <span class="h-1.5 w-1.5 shrink-0 rounded-full ${sp.dotClass}"></span>
+                  ${escapeHtml(sp.label)}
+                  <span class="font-mono tabular-nums opacity-90">${sp.score >= 0 ? "+" : ""}${sp.score.toFixed(2)}</span>
+                </span>`
+              : "—";
           return `<tr class="hover:bg-zinc-800/30">
             <td class="px-4 py-3 align-top">
               <div class="font-medium text-zinc-200">${escapeHtml(z.label)}</div>
@@ -366,7 +399,7 @@
               <div class="text-sm font-medium text-zinc-300">${tension}</div>
             </td>
             <td class="px-4 py-3 align-top text-sm text-zinc-400 max-w-md">${tr}</td>
-            <td class="px-4 py-3 align-top text-sm ${sp.tone}">${row ? `${sp.label} (${sp.score.toFixed(2)})` : "—"}</td>
+            <td class="px-4 py-3 align-top">${sentimentCell}</td>
             <td class="px-4 py-3 align-top">${topics}</td>
           </tr>`;
         })
