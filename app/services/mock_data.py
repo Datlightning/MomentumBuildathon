@@ -34,8 +34,8 @@ MOCK_ZONES: list[dict[str, Any]] = [
         "device_id": "esp32-lane-4",
         "last_seen_ms": int(_utc_now().timestamp() * 1000),
         # Rolling tension 0–100 from fusion (spec §4.5); mock only
-        "tension_score": 72,
-        "status": "attention",
+        "tension_score": 0,
+        "status": "ok",
     },
     {
         "id": "checkout-B-lane-2",
@@ -43,7 +43,7 @@ MOCK_ZONES: list[dict[str, Any]] = [
         "store_id": "store-001",
         "device_id": "esp32-lane-2",
         "last_seen_ms": int(_utc_now().timestamp() * 1000) - 120_000,
-        "tension_score": 24,
+        "tension_score": 0,
         "status": "ok",
     },
     {
@@ -52,7 +52,7 @@ MOCK_ZONES: list[dict[str, Any]] = [
         "store_id": "store-001",
         "device_id": "esp32-service-1",
         "last_seen_ms": int(_utc_now().timestamp() * 1000) - 30_000,
-        "tension_score": 41,
+        "tension_score": 0,
         "status": "ok",
     },
 ]
@@ -65,52 +65,7 @@ def _demo_nlp_results() -> list[dict[str, Any]]:
     """Synthetic timeline of processed clips for dashboard / zones views."""
     now = _utc_now()
     return [
-        {
-            "id": "nlp-001",
-            "zone_id": "checkout-B-lane-4",
-            "created_at": _iso(now - timedelta(minutes=2)),
-            "transcript_redacted": (
-                "This coupon was supposed to apply — I've been standing here "
-                "for ten minutes. Get a manager now."
-            ),
-            # Google Natural Language style (spec §3.4)
-            "sentiment_score": -0.62,
-            "sentiment_magnitude": 0.88,
-            "sentiment_label": None,
-            "sentence_sentiments": [
-                {"text": "This coupon was supposed to apply", "score": -0.4, "magnitude": 0.5},
-                {"text": "I've been standing here for ten minutes.", "score": -0.75, "magnitude": 0.9},
-                {"text": "Get a manager now.", "score": -0.85, "magnitude": 0.95},
-            ],
-            "topics": ["coupon", "wait_time", "escalation"],
-            "backends": {"asr": "google", "sentiment": "google", "topics": "lexicon"},
-        },
-        {
-            "id": "nlp-002",
-            "zone_id": "checkout-B-lane-2",
-            "created_at": _iso(now - timedelta(minutes=8)),
-            "transcript_redacted": "Card reader worked fine, thanks.",
-            "sentiment_score": 0.35,
-            "sentiment_magnitude": 0.4,
-            "sentiment_label": None,
-            "sentence_sentiments": [
-                {"text": "Card reader worked fine, thanks.", "score": 0.35, "magnitude": 0.4},
-            ],
-            "topics": ["payment"],
-            "backends": {"asr": "google", "sentiment": "google", "topics": "lexicon"},
-        },
-        {
-            "id": "nlp-003",
-            "zone_id": "service-desk-1",
-            "created_at": _iso(now - timedelta(minutes=15)),
-            "transcript_redacted": "I need a price match on this item from your website.",
-            "sentiment_score": -0.15,
-            "sentiment_magnitude": 0.55,
-            "sentiment_label": None,
-            "topics": ["price_match", "returns"],
-            "backends": {"asr": "local", "sentiment": "google", "topics": "lexicon"},
-        },
-    ]
+           ]
 
 
 MOCK_NLP_RESULTS: list[dict[str, Any]] = _demo_nlp_results()
@@ -125,31 +80,7 @@ _INGESTED_NLP: list[dict[str, Any]] = []
 def _demo_alerts() -> list[dict[str, Any]]:
     now = _utc_now()
     return [
-        {
-            "id": "alert-001",
-            "zone_id": "checkout-B-lane-4",
-            "severity": "high",
-            "summary": (
-                "Elevated negative sentiment + escalation language · "
-                "coupon / wait time"
-            ),
-            "topics": ["coupon", "wait_time", "escalation"],
-            "created_at": _iso(now - timedelta(minutes=3)),
-            "acknowledged_at": None,
-            "suggested_action": (
-                "Open secondary lane; authorize supervisor override per policy."
-            ),
-        },
-        {
-            "id": "alert-002",
-            "zone_id": "checkout-B-lane-4",
-            "severity": "medium",
-            "summary": "Sustained tension above threshold (rolling 5 min window)",
-            "topics": ["coupon"],
-            "created_at": _iso(now - timedelta(minutes=18)),
-            "acknowledged_at": _iso(now - timedelta(minutes=10)),
-            "suggested_action": "Monitor lane; consider backup cashier.",
-        },
+      
     ]
 
 
