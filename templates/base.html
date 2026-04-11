@@ -72,6 +72,7 @@
               ('web.dashboard', 'Dashboard'),
               ('web.zones', 'Zones'),
               ('web.alerts', 'Alerts'),
+              ('web.browser_esp32', 'Browser ESP32'),
               ('web.settings', 'Settings'),
             ] %}
             {% for endpoint, label in nav %}
@@ -119,7 +120,7 @@
       <footer class="border-t border-zinc-800/80 py-6 text-center text-xs text-zinc-600" role="contentinfo">
         <p>
           Demo data · API under <code class="rounded bg-zinc-800 px-1 py-0.5 text-zinc-400">/api/*</code> ·
-          Ingest endpoints return 501 until backend is wired
+          Mic + file ingest run the local ML pipeline when dependencies are installed
         </p>
       </footer>
     </div>

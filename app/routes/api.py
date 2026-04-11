@@ -1,7 +1,7 @@
 """
 JSON API consumed by the browser (fetch) and ESP32 / mock clients.
 
-Ingest runs local STT + VADER when optional ML deps are installed.
+Ingest runs local STT + transformer sentiment when optional ML deps are installed.
 """
 
 from __future__ import annotations
@@ -9,9 +9,10 @@ from __future__ import annotations
 import base64
 import io
 
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, jsonify, request, send_file
 
 from app.services import mock_data
+from app.services.recordings_store import resolve_safe_path, save_uploaded_wav
 
 bp = Blueprint("api", __name__)
 
@@ -86,7 +87,7 @@ def _ingest_audio_impl() -> tuple[dict, int]:
                 "error": "pipeline_unavailable",
                 "message": (
                     "Install ML dependencies: pip install -r requirements.txt "
-                    "(faster-whisper, vaderSentiment, soundfile, soxr, torch)."
+                    "(faster-whisper, transformers, soundfile, soxr, torch)."
                 ),
             },
             503,
@@ -135,6 +136,8 @@ def _ingest_audio_impl() -> tuple[dict, int]:
             400,
         )
 
+    saved_name = save_uploaded_wav(raw, zone_id)
+
     try:
         result = run_pipeline_on_audio_bytes(
             raw,
@@ -158,17 +161,28 @@ def _ingest_audio_impl() -> tuple[dict, int]:
         transcript_snippet=result.transcript,
     )
 
-    return (
-        {
-            "ok": True,
-            "store_id": store_id,
-            "device_id": device_id,
-            "zone_id": zone_id,
-            "nlp": row,
-            "transcript": result.transcript,
-        },
-        200,
-    )
+    payload = {
+        "ok": True,
+        "store_id": store_id,
+        "device_id": device_id,
+        "zone_id": zone_id,
+        "nlp": row,
+        "transcript": result.transcript,
+    }
+    if saved_name:
+        payload["recording_filename"] = saved_name
+        payload["recording_url"] = f"/api/recordings/{saved_name}"
+
+    return (payload, 200)
+
+
+@bp.route("/recordings/<name>")
+def serve_recording(name: str):
+    """Play back a saved ingest WAV (basename only; must exist under data/recordings)."""
+    path = resolve_safe_path(name)
+    if path is None:
+        return jsonify({"error": "not_found"}), 404
+    return send_file(path, mimetype="audio/wav", as_attachment=False)
 
 
 @bp.route("/ingest/audio", methods=["POST"])

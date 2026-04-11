@@ -33,6 +33,12 @@ def settings():
     return render_template("settings.html", page_title="Settings", page_id="settings")
 
 
+@bp.route("/browser-esp32")
+def browser_esp32():
+    """Mic capture page that POSTs multipart audio like mock_esp32_client.py."""
+    return render_template("browser_esp32.html", page_title="Browser ESP32", page_id="browser_esp32")
+
+
 @bp.route("/health")
 def health():
     """Lightweight HTML health check for humans; JSON at /api/health."""

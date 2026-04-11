@@ -7,6 +7,8 @@ requests>=2.28.0
 # Local ingest pipeline: STT + sentiment (POST /api/ingest/audio)
 # CPU torch is large; first pip install may take several minutes.
 faster-whisper>=1.0.0
+# Default sentiment: 3-class RoBERTa (better than VADER on neutral retail phrasing)
+transformers>=4.36.0
 vaderSentiment>=3.3.2
 soundfile>=0.12.0
 numpy>=1.24.0

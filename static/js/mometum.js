@@ -490,4 +490,17 @@
       setInterval(pollOpenAlerts, POLL_MS);
     }
   });
+
+  /** Called after browser mic ingest so the new NLP row appears (or user is sent to dashboard). */
+  window.Mometum = {
+    refreshDashboard: async function () {
+      const page = document.body.getAttribute("data-page") || "";
+      if (page === "dashboard") {
+        await renderDashboard();
+        await pollOpenAlerts();
+      } else {
+        window.location.assign("/");
+      }
+    },
+  };
 })();

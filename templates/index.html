@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{# Dashboard: open alerts, zone tension, recent NLP (spec §4.6). Hydrated by static/js/mometum.js #}
+{# Dashboard: open alerts + zone tension + recent NLP (spec §4.6). Hydrated by static/js/mometum.js #}
 {% block title %}{{ page_title }}{% endblock %}
 
 {% block content %}
@@ -9,8 +9,12 @@
     <h1 class="text-balance text-2xl font-bold tracking-tight text-zinc-50 sm:text-3xl">Operations dashboard</h1>
     <p class="mt-2 text-sm leading-relaxed text-zinc-400">
       Live view of <strong class="text-zinc-300">fusion alerts</strong>, per-zone tension, and the latest
-      <strong class="text-zinc-300">STT + NLP</strong> rows. Data loads from
-      <code class="rounded bg-zinc-800 px-1 text-xs text-amber-200/90">GET /api/*</code> (mock until DB is wired).
+      <strong class="text-zinc-300">STT + NLP</strong> rows. To push live mic audio through the same ingest path as
+      an ESP32 module, use
+      <a href="{{ url_for('web.browser_esp32') }}" class="font-medium text-amber-500/90 hover:text-amber-400"
+        >Browser ESP32</a
+      >
+      or <code class="rounded bg-zinc-800 px-1 text-xs">python scripts/mock_esp32_client.py --file clip.wav</code>.
     </p>
   </header>
 
