@@ -1,6 +1,7 @@
 ﻿#include <Arduino.h>
 #include <WiFi.h>
 #include <WebSocketsClient.h>
+#include <driver/i2s.h>
 
 const char* WIFI_SSID = "SreesPhone";
 const char* WIFI_PASS = "44Avonwood";
@@ -11,6 +12,9 @@ const char* WS_PATH = "/ws/audio";
 const int MIC_ANALOG = 34;
 const int MIC_DIGITAL = 25;
 const int LED_PIN = 2;
+#define SAMPLE_RATE 16000
+#define BUFFER_SIZE 1024
+#define I2S_PORT I2S_NUM_0
 
 WebSocketsClient webSocket;
 bool ws_connected = false;
@@ -49,6 +53,52 @@ void webSocketEvent(WStype_t type, uint8_t* payload, size_t length) {
     }
 }
 
+void setupI2S() {
+    i2s_config_t i2s_config = {
+        .mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_RX | I2S_MODE_ADC_BUILT_IN),
+        .sample_rate = SAMPLE_RATE,
+        .bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT,
+        .channel_format = I2S_CHANNEL_FMT_ONLY_LEFT,
+        .communication_format = I2S_COMM_FORMAT_STAND_I2S,
+        .intr_alloc_flags = ESP_INTR_FLAG_LEVEL1,
+        .dma_buf_count = 8,
+        .dma_buf_len = BUFFER_SIZE,
+        .use_apll = false,
+        .tx_desc_auto_clear = false,
+        .fixed_mclk = 0
+    };
+    i2s_driver_install(I2S_PORT, &i2s_config, 0, NULL);
+    i2s_set_adc_mode(ADC_UNIT_1, ADC1_CHANNEL_6);  // GPIO34
+    i2s_adc_enable(I2S_PORT);
+}
+
+void audioTask(void* parameter) {
+    int16_t rawBuffer[BUFFER_SIZE];
+    int16_t sendBuffer[BUFFER_SIZE];
+    size_t bytesRead = 0;
+
+    // Throw away first reads (garbage data)
+    for (int i = 0; i < 10; i++) {
+        i2s_read(I2S_PORT, rawBuffer, BUFFER_SIZE * 2, &bytesRead, portMAX_DELAY);
+    }
+
+    while (true) {
+        if (recording && ws_connected) {
+            i2s_read(I2S_PORT, rawBuffer, BUFFER_SIZE * 2, &bytesRead, portMAX_DELAY);
+            int samplesRead = bytesRead / 2;
+
+            for (int i = 0; i < samplesRead; i++) {
+                int16_t raw = rawBuffer[i] & 0x0FFF;
+                sendBuffer[i] = (raw - 2048) * 16;
+            }
+
+            webSocket.sendBIN((uint8_t*)sendBuffer, samplesRead * 2);
+        } else {
+            delay(10);
+        }
+    }
+}
+
 void setup() {
     Serial.begin(115200);
     delay(2000);
@@ -57,6 +107,8 @@ void setup() {
     pinMode(LED_PIN, OUTPUT);
     digitalWrite(LED_PIN, LOW);
     analogReadResolution(12);
+    setupI2S();
+    Serial.println("I2S ADC initialized");
 
     WiFi.mode(WIFI_STA);
     WiFi.disconnect();
@@ -92,6 +144,7 @@ void setup() {
         webSocket.begin(SERVER_IP, SERVER_PORT, WS_PATH);
         webSocket.onEvent(webSocketEvent);
         webSocket.setReconnectInterval(3000);
+        xTaskCreatePinnedToCore(audioTask, "AudioTask", 8192, NULL, 1, NULL, 1);
     } else {
         Serial.printf("\nFailed to connect! Status: %d\n", WiFi.status());
         Serial.println("Restarting in 5 seconds...");
@@ -107,7 +160,7 @@ void loop() {
     unsigned long now = millis();
     unsigned long interval = recording ? 100 : 1000;
     if (now - lastSend >= interval) {
-        int soundLevel = analogRead(MIC_ANALOG);
+        int soundLevel = 0;
         int triggered = digitalRead(MIC_DIGITAL);
         String data = "{\"sound_level\":" + String(soundLevel) + ",\"triggered\":" + String(triggered) + ",\"recording\":" + String(recording ? 1 : 0) + "}";
         if (ws_connected) {
